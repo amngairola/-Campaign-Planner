@@ -11,7 +11,7 @@ import WorkflowRun from '../models/WorkflowRun.js';
 import { CAMPAIGN_STATUSES } from '../utils/campaignConstants.js';
 import { AppError } from '../utils/errors.js';
 import { recordAuditLog } from './auditService.js';
-import { findOwnedCampaignOrThrow, serializeCampaign } from './campaignService.js';
+import { findOwnedCampaignOrThrow } from './campaignService.js';
 
 function formatAssetLabel(assetType, channel) {
   if (assetType === ASSET_TYPES.AD_COPY) return `Ad Copy (${channel})`;
@@ -172,7 +172,7 @@ export async function launchCampaign(campaignId, userId) {
     const readiness = await evaluateLaunchReadiness(campaign);
     return {
       alreadyLaunched: true,
-      campaign: serializeCampaign(campaign),
+      campaign: campaign.toJSON(),
       readiness,
     };
   }
@@ -215,7 +215,7 @@ export async function launchCampaign(campaignId, userId) {
       const latestReadiness = await evaluateLaunchReadiness(latest);
       return {
         alreadyLaunched: true,
-        campaign: serializeCampaign(latest),
+        campaign: latest.toJSON(),
         readiness: latestReadiness,
       };
     }
@@ -244,7 +244,7 @@ export async function launchCampaign(campaignId, userId) {
 
   return {
     alreadyLaunched: false,
-    campaign: serializeCampaign(updated),
+    campaign: updated.toJSON(),
     readiness: postLaunchReadiness,
   };
 }

@@ -1,94 +1,36 @@
 import { Annotation } from '@langchain/langgraph';
 
-const replace = (_prev, next) => next;
+const field = (initialValue) =>
+  Annotation({
+    reducer: (_prev, next) => next,
+    default: () => initialValue,
+  });
 
 /**
  * LangGraph workflow state definition for Connected University EDMO 360 campaign planning.
  */
 export const CampaignWorkflowState = Annotation.Root({
-  campaignId: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  campaignBrief: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  recommendations: Annotation({
-    reducer: replace,
-    default: () => [],
-  }),
-  selectedRecommendations: Annotation({
-    reducer: replace,
-    default: () => [],
-  }),
-  totalSelectedBudget: Annotation({
-    reducer: replace,
-    default: () => 0,
-  }),
-  totalEstimatedRegistrations: Annotation({
-    reducer: replace,
-    default: () => 0,
-  }),
-  validationErrors: Annotation({
-    reducer: replace,
-    default: () => [],
-  }),
-  workflowStatus: Annotation({
-    reducer: replace,
-    default: () => 'IDLE',
-  }),
-  error: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  errorStatusCode: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  provider: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  fallbackUsed: Annotation({
-    reducer: replace,
-    default: () => false,
-  }),
-  generatedFresh: Annotation({
-    reducer: replace,
-    default: () => false,
-  }),
-  enableHitl: Annotation({
-    reducer: replace,
-    default: () => false,
-  }),
-  pendingPlan: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  approvalDecision: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  rejectionReason: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  approvedBy: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  approvedAt: Annotation({
-    reducer: replace,
-    default: () => null,
-  }),
-  memoryContext: Annotation({
-    reducer: replace,
-    default: () => ({
-      campaignContext: [],
-      userPreferences: [],
-      pastDecisions: [],
-      performanceInsights: [],
-    }),
+  campaignId: field(null),
+  campaignBrief: field(null),
+  recommendations: field([]),
+  selectedRecommendations: field([]),
+  totalSelectedBudget: field(0),
+  totalEstimatedRegistrations: field(0),
+  validationErrors: field([]),
+  workflowStatus: field('IDLE'),
+  error: field(null),
+  errorStatusCode: field(null),
+  provider: field(null),
+  fallbackUsed: field(false),
+  generatedFresh: field(false),
+  enableHitl: field(false),
+  pendingPlan: field(null),
+  approvalDecision: field(null),
+  rejectionReason: field(null),
+  memoryContext: field({
+    campaignContext: [],
+    userPreferences: [],
+    pastDecisions: [],
+    performanceInsights: [],
   }),
 });

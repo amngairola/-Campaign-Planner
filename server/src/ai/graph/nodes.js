@@ -294,8 +294,6 @@ export async function awaitApproval(state) {
     return {
       pendingPlan,
       approvalDecision: 'APPROVED',
-      approvedBy: decisionPayload?.userId || null,
-      approvedAt: new Date().toISOString(),
       rejectionReason: null,
       workflowStatus: 'APPROVED',
     };

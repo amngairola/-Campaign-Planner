@@ -84,18 +84,11 @@ export async function generateCampaignAssets(
   };
 }
 
-export async function regenerateSingleAsset(
-  { campaignBrief, assetType, channel, memoryContext },
-  options = {}
-) {
-  const model = options.model || createGeminiModel(options);
-  const eventDateTime = formatBriefDateTime(campaignBrief);
-  const memoryContextSummary = formatMemoryContextForPrompt(memoryContext);
-
-  let content;
-  if (assetType === ASSET_TYPES.AD_COPY) {
-    const structuredModel = model.withStructuredOutput(AdCopyContentSchema);
-    const raw = await singleAdCopyPrompt.pipe(structuredModel).invoke({
+const ASSET_REGENERATORS = {
+  [ASSET_TYPES.AD_COPY]: {
+    prompt: singleAdCopyPrompt,
+    schema: AdCopyContentSchema,
+    buildInput: ({ campaignBrief, channel, eventDateTime, memoryContextSummary }) => ({
       channel,
       title: campaignBrief.title,
       eventType: campaignBrief.eventType,
@@ -103,11 +96,13 @@ export async function regenerateSingleAsset(
       eventDateTime,
       audience: campaignBrief.audience,
       memoryContextSummary,
-    });
-    content = AdCopyContentSchema.parse({ ...raw, channel });
-  } else if (assetType === ASSET_TYPES.LANDING_PAGE) {
-    const structuredModel = model.withStructuredOutput(LandingPageContentSchema);
-    const raw = await landingPagePrompt.pipe(structuredModel).invoke({
+    }),
+    parse: (raw, channel) => AdCopyContentSchema.parse({ ...raw, channel }),
+  },
+  [ASSET_TYPES.LANDING_PAGE]: {
+    prompt: landingPagePrompt,
+    schema: LandingPageContentSchema,
+    buildInput: ({ campaignBrief, eventDateTime, memoryContextSummary }) => ({
       title: campaignBrief.title,
       eventType: campaignBrief.eventType,
       program: campaignBrief.program,
@@ -115,21 +110,43 @@ export async function regenerateSingleAsset(
       audience: campaignBrief.audience,
       registrationGoal: campaignBrief.registrationGoal,
       memoryContextSummary,
-    });
-    content = LandingPageContentSchema.parse(raw);
-  } else if (assetType === ASSET_TYPES.REGISTRATION_FORM) {
-    const structuredModel = model.withStructuredOutput(RegistrationFormContentSchema);
-    const raw = await registrationFormPrompt.pipe(structuredModel).invoke({
+    }),
+    parse: (raw) => LandingPageContentSchema.parse(raw),
+  },
+  [ASSET_TYPES.REGISTRATION_FORM]: {
+    prompt: registrationFormPrompt,
+    schema: RegistrationFormContentSchema,
+    buildInput: ({ campaignBrief, eventDateTime }) => ({
       title: campaignBrief.title,
       program: campaignBrief.program,
       eventDateTime,
       audience: campaignBrief.audience,
-    });
-    content = RegistrationFormContentSchema.parse(raw);
-  } else {
+    }),
+    parse: (raw) => RegistrationFormContentSchema.parse(raw),
+  },
+};
+
+export async function regenerateSingleAsset(
+  { campaignBrief, assetType, channel, memoryContext },
+  options = {}
+) {
+  const config = ASSET_REGENERATORS[assetType];
+  if (!config) {
     throw new Error(`Unsupported asset type: ${assetType}`);
   }
 
+  const model = options.model || createGeminiModel(options);
+  const structuredModel = model.withStructuredOutput(config.schema);
+  const raw = await config.prompt.pipe(structuredModel).invoke(
+    config.buildInput({
+      campaignBrief,
+      channel,
+      eventDateTime: formatBriefDateTime(campaignBrief),
+      memoryContextSummary: formatMemoryContextForPrompt(memoryContext),
+    })
+  );
+
+  const content = config.parse(raw, channel);
   const errors = validateAssetForApproval(assetType, channel, content);
   if (errors.length > 0) {
     throw new Error(errors[0]);

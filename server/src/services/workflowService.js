@@ -131,16 +131,10 @@ export async function runCampaignPlanningWorkflow(campaignId, userId, options = 
   }
 
   const selectedRecommendations = recommendations.filter((item) => item.selected);
-  const summary = campaign
-    ? buildRecommendationsSummary(recommendations, campaign)
-    : {
-        count: recommendations.length,
-        selectedCount: selectedRecommendations.length,
-        totalSelectedBudget: result.totalSelectedBudget,
-        totalEstimatedRegistrations: result.totalEstimatedRegistrations,
-        paidBudgetLimit: result.campaignBrief?.paidBudget ?? 0,
-        registrationGoal: result.campaignBrief?.registrationGoal ?? 0,
-      };
+  const summary = buildRecommendationsSummary(
+    recommendations,
+    campaign || result.campaignBrief || { paidBudget: 0, registrationGoal: 0 }
+  );
 
   const interruptValue =
     Array.isArray(result.__interrupt__) && result.__interrupt__.length > 0

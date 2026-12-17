@@ -7,9 +7,6 @@ export const AI_PROVIDERS = Object.freeze({
   LLM: 'llm',
 });
 
-/**
- * Resolves the configured recommendation generator provider.
- */
 export function resolveProvider(explicitProvider) {
   const configured = (explicitProvider || getEnvConfig().aiProvider || AI_PROVIDERS.TEMPLATE)
     .toString()
@@ -20,40 +17,52 @@ export function resolveProvider(explicitProvider) {
 }
 
 /**
- * Common recommendation generation interface supporting multiple providers
- * with automatic graceful fallback to the offline template generator.
+ * Runs the configured AI provider (`llm` or `template`) and falls back to the
+ * offline template implementation whenever the LLM call fails or rejects output.
  */
-export async function generateRecommendations(campaignBrief, options = {}) {
-  const provider = resolveProvider(options.provider);
-  const llmImpl = options.llmGenerator || llmGenerator;
-  const templateImpl = options.templateGenerator || templateGenerator;
+export async function runWithProviderFallback({
+  explicitProvider,
+  logPrefix,
+  runLlm,
+  runTemplate,
+  formatResult,
+}) {
+  const provider = resolveProvider(explicitProvider);
 
   if (provider === AI_PROVIDERS.LLM) {
     try {
-      const result = await llmImpl.generateRecommendations(campaignBrief, options);
-      return {
-        recommendations: result.recommendations,
-        provider: result.provider || AI_PROVIDERS.LLM,
-        fallbackUsed: false,
-      };
+      const result = await runLlm();
+      return formatResult(result, AI_PROVIDERS.LLM, false, undefined);
     } catch (error) {
       console.warn(
-        `[AI] LLM recommendation generation failed (${error.message}). Falling back to template generator.`
+        `${logPrefix} failed (${error.message}). Falling back to template generator.`
       );
-      const fallbackResult = await templateImpl.generateRecommendations(campaignBrief, options);
-      return {
-        recommendations: fallbackResult.recommendations,
-        provider: fallbackResult.provider || AI_PROVIDERS.TEMPLATE,
-        fallbackUsed: true,
-        fallbackReason: error.message,
-      };
+      const fallbackResult = await runTemplate();
+      return formatResult(fallbackResult, AI_PROVIDERS.TEMPLATE, true, error.message);
     }
   }
 
-  const result = await templateImpl.generateRecommendations(campaignBrief, options);
-  return {
-    recommendations: result.recommendations,
-    provider: result.provider || AI_PROVIDERS.TEMPLATE,
-    fallbackUsed: false,
-  };
+  const result = await runTemplate();
+  return formatResult(result, AI_PROVIDERS.TEMPLATE, false, undefined);
+}
+
+/**
+ * Generates 4-6 campaign channel recommendations using the configured provider.
+ */
+export async function generateRecommendations(campaignBrief, options = {}) {
+  const llmImpl = options.llmGenerator || llmGenerator;
+  const templateImpl = options.templateGenerator || templateGenerator;
+
+  return runWithProviderFallback({
+    explicitProvider: options.provider,
+    logPrefix: '[AI] LLM recommendation generation',
+    runLlm: () => llmImpl.generateRecommendations(campaignBrief, options),
+    runTemplate: () => templateImpl.generateRecommendations(campaignBrief, options),
+    formatResult: (result, defaultProvider, fallbackUsed, fallbackReason) => ({
+      recommendations: result.recommendations,
+      provider: result.provider || defaultProvider,
+      fallbackUsed,
+      ...(fallbackReason ? { fallbackReason } : {}),
+    }),
+  });
 }

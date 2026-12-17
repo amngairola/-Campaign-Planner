@@ -4,10 +4,8 @@ import {
   compareWritesSortKeys,
   copyCheckpoint,
   getCheckpointId,
-  maxChannelVersion,
   writesSortKey,
 } from '@langchain/langgraph-checkpoint';
-import { TASKS } from '@langchain/langgraph-checkpoint';
 import {
   CheckpointModel,
   CheckpointWriteModel,
@@ -23,7 +21,7 @@ function decodeBytes(encoded) {
 
 /**
  * Persistent MongoDB checkpointer backed by the application's Mongoose connection.
- * Preserves LangGraph interrupt/resume state across server restarts.
+ * Preserves LangGraph v4 interrupt/resume state across server restarts.
  */
 export class MongooseCheckpointSaver extends BaseCheckpointSaver {
   async _deserializeWrites(docs) {
@@ -42,46 +40,18 @@ export class MongooseCheckpointSaver extends BaseCheckpointSaver {
     );
   }
 
-  async _migratePendingSends(mutableCheckpoint, threadId, checkpointNs, parentCheckpointId) {
-    const parentWrites = await CheckpointWriteModel.find({
-      threadId,
-      checkpointNs,
-      checkpointId: parentCheckpointId,
-      channel: TASKS,
-    }).lean();
-
-    const pendingSends = await Promise.all(
-      parentWrites.map((doc) => this.serde.loadsTyped(doc.type, decodeBytes(doc.value)))
-    );
-
-    mutableCheckpoint.channel_values ??= {};
-    mutableCheckpoint.channel_values[TASKS] = pendingSends;
-    mutableCheckpoint.channel_versions ??= {};
-    mutableCheckpoint.channel_versions[TASKS] =
-      Object.keys(mutableCheckpoint.channel_versions).length > 0
-        ? maxChannelVersion(...Object.values(mutableCheckpoint.channel_versions))
-        : this.getNextVersion(undefined);
-  }
-
   async _buildTuple(doc) {
-    const checkpoint = await this.serde.loadsTyped(doc.type, decodeBytes(doc.checkpoint));
-    if (checkpoint.v < 4 && doc.parentCheckpointId) {
-      await this._migratePendingSends(
-        checkpoint,
-        doc.threadId,
-        doc.checkpointNs,
-        doc.parentCheckpointId
-      );
-    }
-
     const writeDocs = await CheckpointWriteModel.find({
       threadId: doc.threadId,
       checkpointNs: doc.checkpointNs,
       checkpointId: doc.checkpointId,
     }).lean();
 
-    const pendingWrites = await this._deserializeWrites(writeDocs);
-    const metadata = await this.serde.loadsTyped(doc.metadataType, decodeBytes(doc.metadata));
+    const [checkpoint, metadata, pendingWrites] = await Promise.all([
+      this.serde.loadsTyped(doc.type, decodeBytes(doc.checkpoint)),
+      this.serde.loadsTyped(doc.metadataType, decodeBytes(doc.metadata)),
+      this._deserializeWrites(writeDocs),
+    ]);
 
     const tuple = {
       config: {
@@ -123,15 +93,8 @@ export class MongooseCheckpointSaver extends BaseCheckpointSaver {
       query.checkpointId = checkpointId;
     }
 
-    const doc = await CheckpointModel.findOne(query)
-      .sort({ checkpointId: -1 })
-      .lean();
-
-    if (!doc) {
-      return undefined;
-    }
-
-    return this._buildTuple(doc);
+    const doc = await CheckpointModel.findOne(query).sort({ checkpointId: -1 }).lean();
+    return doc ? this._buildTuple(doc) : undefined;
   }
 
   async *list(config, options = {}) {
@@ -155,10 +118,11 @@ export class MongooseCheckpointSaver extends BaseCheckpointSaver {
     let remaining = limit;
     for (const doc of docs) {
       const tuple = await this._buildTuple(doc);
-      if (
-        filter &&
-        !Object.entries(filter).every(([key, value]) => tuple.metadata?.[key] === value)
-      ) {
+      const matchesFilter =
+        !filter ||
+        Object.entries(filter).every(([key, value]) => tuple.metadata?.[key] === value);
+
+      if (!matchesFilter) {
         continue;
       }
 
@@ -182,18 +146,13 @@ export class MongooseCheckpointSaver extends BaseCheckpointSaver {
       );
     }
 
-    const [[type, serializedCheckpoint], [metadataType, serializedMetadata]] =
-      await Promise.all([
-        this.serde.dumpsTyped(preparedCheckpoint),
-        this.serde.dumpsTyped(metadata),
-      ]);
+    const [[type, serializedCheckpoint], [metadataType, serializedMetadata]] = await Promise.all([
+      this.serde.dumpsTyped(preparedCheckpoint),
+      this.serde.dumpsTyped(metadata),
+    ]);
 
     await CheckpointModel.findOneAndUpdate(
-      {
-        threadId,
-        checkpointNs,
-        checkpointId: checkpoint.id,
-      },
+      { threadId, checkpointNs, checkpointId: checkpoint.id },
       {
         $set: {
           parentCheckpointId: config.configurable?.checkpoint_id ?? null,
@@ -232,13 +191,7 @@ export class MongooseCheckpointSaver extends BaseCheckpointSaver {
         const mappedIdx = WRITES_IDX_MAP[channel] ?? idx;
 
         await CheckpointWriteModel.findOneAndUpdate(
-          {
-            threadId,
-            checkpointNs,
-            checkpointId,
-            taskId,
-            idx: mappedIdx,
-          },
+          { threadId, checkpointNs, checkpointId, taskId, idx: mappedIdx },
           {
             $set: {
               channel,

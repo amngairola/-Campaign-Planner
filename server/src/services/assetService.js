@@ -57,6 +57,25 @@ async function findOwnedAssetOrThrow(campaignId, assetId, userId) {
   return { campaign, asset };
 }
 
+function applyDraftRevision(asset, { content, provider }) {
+  if (asset.status === ASSET_STATUSES.APPROVED && asset.approvedAt && asset.approvedBy) {
+    asset.approvalHistory.push({
+      version: asset.version,
+      approvedAt: asset.approvedAt,
+      approvedBy: asset.approvedBy,
+      content: asset.content,
+    });
+  }
+
+  asset.version += 1;
+  asset.status = ASSET_STATUSES.DRAFT;
+  asset.approvedAt = null;
+  asset.approvedBy = null;
+  asset.content = content;
+  asset.provider = provider || 'template';
+  asset.markModified('content');
+}
+
 async function upsertAssetSlot({ campaignId, userId, assetType, channel, content, provider }) {
   const existing = await CampaignAsset.findOne({
     campaignId,
@@ -65,7 +84,7 @@ async function upsertAssetSlot({ campaignId, userId, assetType, channel, content
   });
 
   if (!existing) {
-    const created = await CampaignAsset.create({
+    return CampaignAsset.create({
       campaignId,
       userId,
       assetType,
@@ -75,24 +94,9 @@ async function upsertAssetSlot({ campaignId, userId, assetType, channel, content
       version: 1,
       provider: provider || 'template',
     });
-    return created;
   }
 
-  if (existing.status === ASSET_STATUSES.APPROVED && existing.approvedAt && existing.approvedBy) {
-    existing.approvalHistory.push({
-      version: existing.version,
-      approvedAt: existing.approvedAt,
-      approvedBy: existing.approvedBy,
-      content: existing.content,
-    });
-  }
-
-  existing.version += 1;
-  existing.status = ASSET_STATUSES.DRAFT;
-  existing.approvedAt = null;
-  existing.approvedBy = null;
-  existing.content = content;
-  existing.provider = provider || 'template';
+  applyDraftRevision(existing, { content, provider });
   await existing.save();
   return existing;
 }
@@ -309,22 +313,7 @@ export async function regenerateCampaignAsset(campaignId, assetId, userId, optio
     options.aiOptions || {}
   );
 
-  if (asset.status === ASSET_STATUSES.APPROVED && asset.approvedAt && asset.approvedBy) {
-    asset.approvalHistory.push({
-      version: asset.version,
-      approvedAt: asset.approvedAt,
-      approvedBy: asset.approvedBy,
-      content: asset.content,
-    });
-  }
-
-  asset.version += 1;
-  asset.status = ASSET_STATUSES.DRAFT;
-  asset.approvedAt = null;
-  asset.approvedBy = null;
-  asset.content = aiResult.content;
-  asset.provider = aiResult.provider;
-  asset.markModified('content');
+  applyDraftRevision(asset, { content: aiResult.content, provider: aiResult.provider });
   await asset.save();
 
   await recordAuditLog({

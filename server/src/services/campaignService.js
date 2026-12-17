@@ -10,42 +10,13 @@ import { CAMPAIGN_STATUSES } from '../utils/campaignConstants.js';
 import { AppError } from '../utils/errors.js';
 import { recordAuditLog } from './auditService.js';
 
-function assertValidObjectId(campaignId) {
-  if (!mongoose.isValidObjectId(campaignId)) {
-    throw new AppError('Invalid campaign identifier.', 400);
-  }
-}
-
-/**
- * Formats a Campaign document into a consistent API representation.
- */
-export function serializeCampaign(campaign) {
-  return {
-    id: campaign._id.toString(),
-    title: campaign.title,
-    eventType: campaign.eventType,
-    program: campaign.program,
-    eventDate: campaign.eventDate,
-    eventTime: campaign.eventTime,
-    audience: campaign.audience,
-    registrationGoal: campaign.registrationGoal,
-    paidBudget: campaign.paidBudget,
-    createdBy: campaign.createdBy.toString(),
-    status: campaign.status,
-    launchStatus: campaign.launchStatus || 'NOT_LAUNCHED',
-    launchedAt: campaign.launchedAt || null,
-    launchedBy: campaign.launchedBy ? campaign.launchedBy.toString() : null,
-    launchReference: campaign.launchReference || null,
-    createdAt: campaign.createdAt,
-    updatedAt: campaign.updatedAt,
-  };
-}
-
 /**
  * Finds a campaign by ID and verifies it belongs to the requesting Marketing User.
  */
 export async function findOwnedCampaignOrThrow(campaignId, userId) {
-  assertValidObjectId(campaignId);
+  if (!mongoose.isValidObjectId(campaignId)) {
+    throw new AppError('Invalid campaign identifier.', 400);
+  }
 
   const campaign = await Campaign.findById(campaignId);
   if (!campaign) {
@@ -80,12 +51,12 @@ export async function createCampaign(payload, userId) {
     },
   });
 
-  return serializeCampaign(campaign);
+  return campaign.toJSON();
 }
 
 export async function listUserCampaigns(userId) {
   const campaigns = await Campaign.find({ createdBy: userId }).sort({ createdAt: -1 });
-  return campaigns.map(serializeCampaign);
+  return campaigns.map((campaign) => campaign.toJSON());
 }
 
 export async function listLaunchedCampaigns(userId) {
@@ -94,12 +65,12 @@ export async function listLaunchedCampaigns(userId) {
     launchStatus: 'LAUNCHED',
   }).sort({ launchedAt: -1, createdAt: -1 });
 
-  return campaigns.map(serializeCampaign);
+  return campaigns.map((campaign) => campaign.toJSON());
 }
 
 export async function getUserCampaignById(campaignId, userId) {
   const campaign = await findOwnedCampaignOrThrow(campaignId, userId);
-  return serializeCampaign(campaign);
+  return campaign.toJSON();
 }
 
 export async function updateUserCampaign(campaignId, payload, userId) {
@@ -138,7 +109,7 @@ export async function updateUserCampaign(campaignId, payload, userId) {
     },
   });
 
-  return serializeCampaign(campaign);
+  return campaign.toJSON();
 }
 
 export async function deleteUserCampaign(campaignId, userId) {

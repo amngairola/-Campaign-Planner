@@ -9,26 +9,37 @@ import Recommendation from '../models/Recommendation.js';
 import { CAMPAIGN_STATUSES } from '../utils/campaignConstants.js';
 import { formatInr } from '../utils/currency.js';
 import { AppError } from '../utils/errors.js';
-import { validateRecommendationUpdateInput } from '../validators/recommendationValidator.js';
 import { recordAuditLog } from './auditService.js';
 import { findOwnedCampaignOrThrow } from './campaignService.js';
 
 export function serializeRecommendation(doc) {
-  return {
-    id: doc._id.toString(),
-    campaignId: doc.campaignId.toString(),
-    createdBy: doc.createdBy.toString(),
-    channel: doc.channel,
-    audience: doc.audience,
-    reason: doc.reason,
-    budget: doc.budget,
-    costPerRegistration: doc.costPerRegistration,
-    estimatedRegistrations: doc.estimatedRegistrations,
-    selected: doc.selected,
-    provider: doc.provider,
-    createdAt: doc.createdAt,
-    updatedAt: doc.updatedAt,
-  };
+  const { approved: _approved, ...json } = doc.toJSON();
+  return json;
+}
+
+function validateRecommendationUpdateInput(payload = {}) {
+  const updates = {};
+
+  if (Object.hasOwn(payload, 'selected')) {
+    if (typeof payload.selected !== 'boolean') {
+      throw new AppError('Selected must be a boolean.', 400);
+    }
+    updates.selected = payload.selected;
+  }
+
+  if (Object.hasOwn(payload, 'budget')) {
+    const nextBudget = Number(payload.budget);
+    if (!Number.isFinite(nextBudget) || nextBudget < 0) {
+      throw new AppError('Budget must be a non-negative number.', 400);
+    }
+    updates.budget = Math.round(nextBudget);
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new AppError('Provide budget or selected to update.', 400);
+  }
+
+  return updates;
 }
 
 export function buildRecommendationsSummary(recommendations, campaign) {

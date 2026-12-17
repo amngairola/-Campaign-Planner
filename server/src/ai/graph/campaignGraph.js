@@ -1,10 +1,8 @@
 import { END, START, StateGraph } from '@langchain/langgraph';
 import { mongooseCheckpointer } from './checkpointer.js';
 import {
+  hasWorkflowError,
   routeAfterApproval,
-  routeAfterBudget,
-  routeAfterGenerate,
-  routeAfterLoad,
   routeAfterValidation,
 } from './edges.js';
 import {
@@ -19,8 +17,9 @@ import {
 import { CampaignWorkflowState } from './state.js';
 
 /**
- * Builds and compiles the LangGraph campaign planning workflow.
- * Optionally attaches a persistent checkpointer for HITL interrupt/resume.
+ * Builds and compiles the LangGraph campaign planning workflow:
+ * Load Campaign -> Load Memory -> Generate Recommendations -> Calculate Budget
+ * -> Validate Plan -> Request Approval (HITL) -> Complete.
  */
 export function createCampaignGraph(options = {}) {
   const graph = new StateGraph(CampaignWorkflowState)
@@ -32,10 +31,22 @@ export function createCampaignGraph(options = {}) {
     .addNode('awaitApproval', awaitApproval)
     .addNode('completePlanning', completePlanning)
     .addEdge(START, 'loadCampaign')
-    .addConditionalEdges('loadCampaign', routeAfterLoad, ['loadMemory', END])
+    .addConditionalEdges(
+      'loadCampaign',
+      (state) => (hasWorkflowError(state) ? END : 'loadMemory'),
+      ['loadMemory', END]
+    )
     .addEdge('loadMemory', 'generateRecommendations')
-    .addConditionalEdges('generateRecommendations', routeAfterGenerate, ['calculateBudget', END])
-    .addConditionalEdges('calculateBudget', routeAfterBudget, ['validatePlan', END])
+    .addConditionalEdges(
+      'generateRecommendations',
+      (state) => (hasWorkflowError(state) ? END : 'calculateBudget'),
+      ['calculateBudget', END]
+    )
+    .addConditionalEdges(
+      'calculateBudget',
+      (state) => (hasWorkflowError(state) ? END : 'validatePlan'),
+      ['validatePlan', END]
+    )
     .addConditionalEdges('validatePlan', routeAfterValidation, [
       'awaitApproval',
       'completePlanning',
