@@ -340,7 +340,7 @@ export default function CampaignForm({
 
           <div>
             <label htmlFor="paidBudget" className="block text-sm font-medium text-slate-700">
-              Paid budget (USD) <span className="text-rose-500">*</span>
+              Paid budget (INR) <span className="text-rose-500">*</span>
             </label>
             <input
               id="paidBudget"
@@ -351,9 +351,12 @@ export default function CampaignForm({
               required
               value={formData.paidBudget}
               onChange={handleChange}
-              placeholder="3500"
+              placeholder="170000"
               className={getInputClass('paidBudget')}
             />
+            <p className="mt-1 text-xs text-slate-500">
+              Enter total budget in INR (e.g. 170000 displays as ₹1,70,000).
+            </p>
             {fieldErrors.paidBudget && (
               <p className="mt-1 text-xs text-rose-600">{fieldErrors.paidBudget}</p>
             )}

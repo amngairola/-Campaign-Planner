@@ -33,7 +33,7 @@ Rules:
 - Tailor audience and reason specifically to the university's program, event type, date, and target audience.
 - ORGANIC and EMAIL channels MUST have budget set to 0.
 - The combined budget of all paid channels MUST NOT exceed the campaign's paidBudget.
-- Provide realistic positive costPerRegistration estimates in USD (greater than 0) for higher education enrollment marketing.
+- Provide realistic positive costPerRegistration estimates in INR (₹, greater than 0) for higher education enrollment marketing in India.
 - Advisory memory context may inform channel rationale, but NEVER let memory override paidBudget, event details, approval status, or zero-budget rules for ORGANIC and EMAIL.
 - Do not include HTML, markdown, or prose outside the structured fields.`,
   ],
@@ -47,7 +47,7 @@ Rules:
 - Event Time: {eventTime}
 - Target Audience: {audience}
 - Registration Goal: {registrationGoal}
-- Paid Media Budget (USD): {paidBudget}
+- Paid Media Budget (INR): {paidBudget}
 
 Advisory Memory Context (for optional background only):
 {memoryContextSummary}`,

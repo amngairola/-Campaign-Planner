@@ -117,7 +117,7 @@ export default function RecommendationCard({
                 htmlFor={`budget-${recommendation.id}`}
                 className="block text-xs font-semibold uppercase tracking-wider text-slate-500"
               >
-                Budget (USD)
+                Budget (INR)
               </label>
               <input
                 id={`budget-${recommendation.id}`}
@@ -154,7 +154,7 @@ export default function RecommendationCard({
 
           {meta.zeroBudget && (
             <p className="text-xs text-slate-500">
-              Organic and email channels maintain a $0 paid media budget.
+              Organic and email channels maintain a ₹0 paid media budget.
             </p>
           )}
         </form>

@@ -8,6 +8,7 @@ import {
   serializeRecommendation,
 } from '../../services/recommendationService.js';
 import { generateRecommendations as generateWithProvider } from '../generators/generatorInterface.js';
+import { formatInr } from '../../utils/currency.js';
 import {
   calculateEstimatedRegistrations,
   RecommendationListSchema,
@@ -247,7 +248,7 @@ export async function validatePlan(state) {
   const maxPaidBudget = Number(state.campaignBrief.paidBudget);
   if (state.totalSelectedBudget > maxPaidBudget) {
     validationErrors.push(
-      `Total selected budget ($${state.totalSelectedBudget}) exceeds campaign paid budget ($${maxPaidBudget}).`
+      `Total selected budget (${formatInr(state.totalSelectedBudget)}) exceeds campaign paid budget (${formatInr(maxPaidBudget)}).`
     );
   }
 

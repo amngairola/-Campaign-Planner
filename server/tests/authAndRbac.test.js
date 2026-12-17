@@ -13,6 +13,7 @@ const { connectDB, disconnectDB } = await import('../src/config/db.js');
 const { createApp } = await import('../src/app.js');
 const { default: User } = await import('../src/models/User.js');
 const { ROLES } = await import('../src/utils/roles.js');
+const { seedDemoAccounts } = await import('../src/utils/seed.js');
 
 describe('EDMO 360 Phase 1 Authentication and RBAC API', () => {
   let mongoServer;
@@ -194,5 +195,54 @@ describe('EDMO 360 Phase 1 Authentication and RBAC API', () => {
 
     const meRes = await agent.get('/api/auth/me');
     assert.equal(meRes.status, 401);
+  });
+
+  it('idempotently seeds demo accounts with bcrypt and enforces production opt-in guard', async () => {
+    await assert.doesNotReject(() => seedDemoAccounts({ logger: null }));
+    await assert.doesNotReject(() => seedDemoAccounts({ logger: null }));
+
+    const users = await User.find({}).select('+password');
+    assert.equal(users.length, 2);
+
+    const marketing = users.find((u) => u.email === 'marketing@connected.edu');
+    const advisor = users.find((u) => u.email === 'admissions@connected.edu');
+    assert.ok(marketing && advisor);
+    assert.equal(marketing.role, ROLES.MARKETING_USER);
+    assert.equal(advisor.role, ROLES.ADMISSIONS_ADVISOR);
+    assert.notEqual(marketing.password, 'Marketing@123');
+    assert.notEqual(advisor.password, 'Admissions@123');
+
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevDemoFlag = process.env.ENABLE_DEMO_ACCOUNTS;
+    try {
+      process.env.NODE_ENV = 'production';
+      process.env.ENABLE_DEMO_ACCOUNTS = 'false';
+      await assert.rejects(() => seedDemoAccounts({ logger: null }), /disabled in production/i);
+
+      process.env.ENABLE_DEMO_ACCOUNTS = 'true';
+      await assert.doesNotReject(() => seedDemoAccounts({ logger: null }));
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+      process.env.ENABLE_DEMO_ACCOUNTS = prevDemoFlag;
+    }
+
+    const marketingAgent = request.agent(app);
+    const marketingLogin = await marketingAgent.post('/api/auth/login').send({
+      email: 'marketing@connected.edu',
+      password: 'Marketing@123',
+    });
+    assert.equal(marketingLogin.status, 200);
+    assert.equal(marketingLogin.body.user.password, undefined);
+    assert.equal((await marketingAgent.get('/api/planner/dashboard')).status, 200);
+
+    const advisorAgent = request.agent(app);
+    const advisorLogin = await advisorAgent.post('/api/auth/login').send({
+      email: 'admissions@connected.edu',
+      password: 'Admissions@123',
+    });
+    assert.equal(advisorLogin.status, 200);
+    assert.equal(advisorLogin.body.user.password, undefined);
+    assert.equal((await advisorAgent.get('/api/planner/dashboard')).status, 403);
+    assert.equal((await advisorAgent.get('/api/campaigns')).status, 403);
   });
 });

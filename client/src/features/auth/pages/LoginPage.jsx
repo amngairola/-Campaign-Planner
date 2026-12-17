@@ -7,6 +7,30 @@ import Spinner from '../../../components/common/Spinner';
 import AuthLayout from '../../../components/layout/AuthLayout';
 import { extractApiError } from '../../../lib/apiClient';
 
+const SHOW_DEMO_CREDENTIALS =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_DEMO_CREDENTIALS === 'true';
+
+const DEMO_ACCOUNTS = [
+  {
+    role: 'MARKETING_USER',
+    title: 'Marketing User',
+    email: 'marketing@connected.edu',
+    password: 'Marketing@123',
+    badgeClasses: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+    permissions:
+      'Full access to create/manage campaigns, run LangGraph planning workflows, approve plans, edit/approve assets, and execute simulated launches.',
+  },
+  {
+    role: 'ADMISSIONS_ADVISOR',
+    title: 'Admissions Advisor',
+    email: 'admissions@connected.edu',
+    password: 'Admissions@123',
+    badgeClasses: 'bg-amber-50 text-amber-800 ring-amber-200',
+    permissions:
+      'Restricted from campaign planning and receives HTTP 403 on planner APIs and protected campaign routes via backend & frontend RBAC.',
+  },
+];
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
@@ -19,6 +43,25 @@ export default function LoginPage() {
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleCopy = async (label, value) => {
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+        toast.success(`${label} copied to clipboard.`);
+      } else {
+        toast.info(`${label}: ${value}`);
+      }
+    } catch {
+      toast.info(`${label}: ${value}`);
+    }
+  };
+
+  const handleFillAccount = (account) => {
+    setError('');
+    setFormData({ email: account.email, password: account.password });
+    toast.info(`Filled credentials for ${account.title}.`);
   };
 
   const handleSubmit = async (event) => {
@@ -103,6 +146,85 @@ export default function LoginPage() {
           </Link>
         </p>
       </form>
+
+      {SHOW_DEMO_CREDENTIALS && (
+        <section
+          aria-label="Demo credentials"
+          className="mt-6 border-t border-slate-200 pt-5"
+        >
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+              Demo Credentials
+            </h3>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+              Demo / Dev Mode
+            </span>
+          </div>
+          <p className="mb-3 text-xs text-slate-500">
+            Use the seeded accounts below (run <code className="font-mono">npm run seed</code> in{' '}
+            <code className="font-mono">server/</code>) to verify both roles.
+          </p>
+
+          <div className="space-y-3">
+            {DEMO_ACCOUNTS.map((account) => (
+              <div
+                key={account.email}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-slate-900">{account.title}</span>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${account.badgeClasses}`}
+                    >
+                      {account.role}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleFillAccount(account)}
+                    className="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-50"
+                  >
+                    Fill Form
+                  </button>
+                </div>
+
+                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
+                  {account.permissions}
+                </p>
+
+                <div className="mt-2.5 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+                    <span className="truncate font-mono text-[11px] text-slate-800">
+                      {account.email}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(`${account.title} email`, account.email)}
+                      className="shrink-0 font-semibold text-indigo-600 hover:text-indigo-500"
+                    >
+                      Copy email
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5">
+                    <span className="truncate font-mono text-[11px] text-slate-800">
+                      {account.password}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(`${account.title} password`, account.password)}
+                      className="shrink-0 font-semibold text-indigo-600 hover:text-indigo-500"
+                    >
+                      Copy password
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </AuthLayout>
   );
 }

@@ -37,7 +37,7 @@ const SAMPLE_BRIEF = {
   eventTime: '18:00',
   audience: 'Healthcare transfer students and working RNs',
   registrationGoal: 200,
-  paidBudget: 3000,
+  paidBudget: 170000,
 };
 
 async function createMarketingUserAndCampaign(app, email, brief = SAMPLE_BRIEF) {
@@ -317,23 +317,24 @@ describe('EDMO 360 Phase 3 LangChain AI & Recommendations', () => {
     assert.ok(paidRec);
     assert.ok(organicRec);
 
-    // Select paid recommendation and adjust budget within cap
+    // Select paid recommendation and adjust budget within INR cap
     const selectRes = await agent
       .patch(`/api/campaigns/${campaign.id}/recommendations/${paidRec.id}`)
-      .send({ selected: true, budget: 1000 });
+      .send({ selected: true, budget: 50000 });
     assert.equal(selectRes.status, 200);
     assert.equal(selectRes.body.data.selected, true);
-    assert.equal(selectRes.body.data.budget, 1000);
+    assert.equal(selectRes.body.data.budget, 50000);
     assert.equal(
       selectRes.body.data.estimatedRegistrations,
-      Math.floor(1000 / paidRec.costPerRegistration)
+      Math.floor(50000 / paidRec.costPerRegistration)
     );
 
-    // Reject budget exceeding campaign.paidBudget
+    // Reject budget exceeding campaign.paidBudget with INR message
     const overBudgetRes = await agent
       .patch(`/api/campaigns/${campaign.id}/recommendations/${paidRec.id}`)
-      .send({ budget: SAMPLE_BRIEF.paidBudget + 500 });
+      .send({ budget: SAMPLE_BRIEF.paidBudget + 5000 });
     assert.equal(overBudgetRes.status, 400);
+    assert.ok(overBudgetRes.body.message.includes('₹'));
 
     // Reject non-zero paid budget on ORGANIC channel
     const organicBudgetRes = await agent

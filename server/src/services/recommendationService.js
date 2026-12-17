@@ -7,6 +7,7 @@ import {
 } from '../ai/schemas.js';
 import Recommendation from '../models/Recommendation.js';
 import { CAMPAIGN_STATUSES } from '../utils/campaignConstants.js';
+import { formatInr } from '../utils/currency.js';
 import { AppError } from '../utils/errors.js';
 import { validateRecommendationUpdateInput } from '../validators/recommendationValidator.js';
 import { recordAuditLog } from './auditService.js';
@@ -210,7 +211,7 @@ export async function updateCampaignRecommendation(
     const otherPaidTotal = otherPaidDocs.reduce((sum, doc) => sum + doc.budget, 0);
     if (otherPaidTotal + normalizedBudget > campaign.paidBudget) {
       throw new AppError(
-        `Total paid recommendation budget cannot exceed the campaign paid budget ($${campaign.paidBudget}).`,
+        `Total paid recommendation budget cannot exceed the campaign paid budget (${formatInr(campaign.paidBudget)}).`,
         400
       );
     }

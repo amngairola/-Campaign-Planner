@@ -6,6 +6,7 @@ import Campaign from '../models/Campaign.js';
 import Recommendation from '../models/Recommendation.js';
 import WorkflowRun from '../models/WorkflowRun.js';
 import { CAMPAIGN_STATUSES } from '../utils/campaignConstants.js';
+import { formatInr } from '../utils/currency.js';
 import { AppError } from '../utils/errors.js';
 import { MEMORY_TYPES } from '../utils/memoryConstants.js';
 import { getCampaignAuditLogs, recordAuditLog } from './auditService.js';
@@ -48,7 +49,7 @@ function validateSavedSelectionPlan(recommendationDocs, campaign) {
 
   if (totalSelectedBudget > campaign.paidBudget || totalPaidAllocated > campaign.paidBudget) {
     throw new AppError(
-      `Cannot approve plan: selected budget ($${totalSelectedBudget}) exceeds campaign paid budget ($${campaign.paidBudget}).`,
+      `Cannot approve plan: selected budget (${formatInr(totalSelectedBudget)}) exceeds campaign paid budget (${formatInr(campaign.paidBudget)}).`,
       400
     );
   }
@@ -343,7 +344,7 @@ export async function approveCampaignWorkflow(campaignId, userId, options = {}) 
     memoryType: MEMORY_TYPES.PAST_DECISION,
     content: `Approved plan for "${campaign.title}" (${campaign.program}) using ${selectedDocs
       .map((doc) => doc.channel)
-      .join(', ')} with $${totalSelectedBudget} selected budget and ${totalEstimatedRegistrations} estimated registrations.`,
+      .join(', ')} with ${formatInr(totalSelectedBudget)} selected budget and ${totalEstimatedRegistrations} estimated registrations.`,
     metadata: {
       program: campaign.program,
       eventType: campaign.eventType,
