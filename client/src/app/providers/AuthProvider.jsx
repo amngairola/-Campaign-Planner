@@ -17,17 +17,41 @@ export function AuthProvider({ children }) {
   const userRef = useRef(user);
   userRef.current = user;
 
+  // Monotonic version prevents stale /auth/me probes from overwriting newer login/logout state.
+  const authVersionRef = useRef(0);
+  const activeRefreshRef = useRef(null);
+
   const refreshUser = useCallback(async () => {
-    try {
-      const response = await fetchCurrentUser();
-      setUser(response.user);
-      return response.user;
-    } catch {
-      setUser(null);
-      return null;
-    } finally {
-      setLoading(false);
+    if (activeRefreshRef.current) {
+      return activeRefreshRef.current;
     }
+
+    const requestVersion = ++authVersionRef.current;
+
+    const promise = (async () => {
+      try {
+        const response = await fetchCurrentUser();
+        if (authVersionRef.current === requestVersion) {
+          setUser(response.user);
+        }
+        return response.user;
+      } catch {
+        if (authVersionRef.current === requestVersion) {
+          setUser(null);
+        }
+        return null;
+      } finally {
+        if (authVersionRef.current === requestVersion) {
+          setLoading(false);
+        }
+        if (activeRefreshRef.current === promise) {
+          activeRefreshRef.current = null;
+        }
+      }
+    })();
+
+    activeRefreshRef.current = promise;
+    return promise;
   }, []);
 
   useEffect(() => {
@@ -37,7 +61,10 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       if (userRef.current) {
+        authVersionRef.current += 1;
+        activeRefreshRef.current = null;
         setUser(null);
+        setLoading(false);
         toast.warning('Your session expired. Please sign in again.');
       }
     });
@@ -47,21 +74,30 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (credentials) => {
     const response = await loginUser(credentials);
+    authVersionRef.current += 1;
+    activeRefreshRef.current = null;
     setUser(response.user);
+    setLoading(false);
     return response.user;
   }, []);
 
   const register = useCallback(async (formData) => {
     const response = await registerUser(formData);
+    authVersionRef.current += 1;
+    activeRefreshRef.current = null;
     setUser(response.user);
+    setLoading(false);
     return response.user;
   }, []);
 
   const logout = useCallback(async () => {
+    authVersionRef.current += 1;
+    activeRefreshRef.current = null;
     try {
       await logoutUser();
     } finally {
       setUser(null);
+      setLoading(false);
     }
   }, []);
 

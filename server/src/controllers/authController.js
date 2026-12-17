@@ -9,7 +9,7 @@ export const register = asyncHandler(async (req, res) => {
   const { user, token } = await registerMarketingUser(validatedInput);
   const { cookieName } = getEnvConfig();
 
-  res.cookie(cookieName, token, getAuthCookieOptions());
+  res.cookie(cookieName, token, getAuthCookieOptions(req));
 
   res.status(201).json({
     success: true,
@@ -23,7 +23,7 @@ export const login = asyncHandler(async (req, res) => {
   const { user, token } = await authenticateUser(validatedInput);
   const { cookieName } = getEnvConfig();
 
-  res.cookie(cookieName, token, getAuthCookieOptions());
+  res.cookie(cookieName, token, getAuthCookieOptions(req));
 
   res.status(200).json({
     success: true,
@@ -32,9 +32,9 @@ export const login = asyncHandler(async (req, res) => {
   });
 });
 
-export function logout(_req, res) {
+export function logout(req, res) {
   const { cookieName } = getEnvConfig();
-  const { maxAge: _maxAge, ...clearOptions } = getAuthCookieOptions();
+  const { maxAge: _maxAge, ...clearOptions } = getAuthCookieOptions(req);
 
   res.clearCookie(cookieName, clearOptions);
 

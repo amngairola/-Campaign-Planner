@@ -7,15 +7,30 @@ import authRoutes from './routes/authRoutes.js';
 import campaignRoutes from './routes/campaignRoutes.js';
 import plannerRoutes from './routes/plannerRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
+import { AppError } from './utils/errors.js';
 
 export function createApp() {
   const app = express();
-  const { clientUrl } = getEnvConfig();
+  const { clientUrls } = getEnvConfig();
+
+  // Render and similar cloud platforms terminate TLS at a reverse proxy.
+  app.set('trust proxy', 1);
 
   app.use(helmet());
   app.use(
     cors({
-      origin: clientUrl,
+      origin(origin, callback) {
+        if (!origin) {
+          return callback(null, true);
+        }
+
+        const normalizedOrigin = origin.trim().replace(/\/+$/, '');
+        if (clientUrls.includes(normalizedOrigin)) {
+          return callback(null, true);
+        }
+
+        return callback(new AppError(`CORS origin not allowed: ${origin}`, 403));
+      },
       credentials: true,
     })
   );

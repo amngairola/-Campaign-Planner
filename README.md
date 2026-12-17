@@ -52,7 +52,7 @@ flowchart LR
   LG <--> DB
 ```
 
-See [02 · Architecture](docs/02-architecture.md) for sequence diagrams of every workflow.
+See [Backend + AI Guide](docs/backend-ai-guide.md) and [Frontend Guide](docs/frontend-guide.md) for detailed architecture and workflow diagrams.
 
 ---
 
@@ -77,7 +77,7 @@ npm install && npm run dev
 
 ## Demo Login Credentials
 
-Demo accounts can be created idempotently with `npm run seed` in `server/` (and displayed on `/login` in development or when `VITE_ENABLE_DEMO_CREDENTIALS=true`; see security details in [07 · Authentication & RBAC](docs/07-authentication-and-rbac.md)):
+Demo accounts can be created idempotently with `npm run seed` in `server/` (and displayed on `/login` in development or when `VITE_ENABLE_DEMO_CREDENTIALS=true`; see security details in [Backend + AI Guide](docs/backend-ai-guide.md)):
 
 | Role | Email | Password | Access |
 | :--- | :--- | :--- | :--- |
@@ -104,23 +104,6 @@ cd ../client && npm test && npm run build
 
 | Guide | Topic |
 | :--- | :--- |
-| [01 · Project Overview](docs/01-project-overview.md) | Purpose, users, features, tech stack, and end-to-end journey |
-| [02 · Architecture](docs/02-architecture.md) | Layer responsibilities and 8 Mermaid architecture/sequence diagrams |
-| [03 · Project Structure](docs/03-project-structure.md) | Complete frontend & backend file-by-file map and imports |
-| [04 · Frontend Guide](docs/04-frontend-guide.md) | Feature architecture, lazy routing, Context, `localStorage` draft caching, INR UI |
-| [05 · Backend Guide](docs/05-backend-guide.md) | Express layers, auth/RBAC, ownership checks, error handling, request lifecycle |
-| [06 · Database Design](docs/06-database-design.md) | All 9 Mongoose models, ER diagram, indexes, and schema validation |
-| [07 · Authentication & RBAC](docs/07-authentication-and-rbac.md) | JWT HttpOnly cookies, bcrypt, demo account seeding & production guard |
-| [08 · Campaign Planning Flow](docs/08-campaign-planning-flow.md) | Campaign CRUD, INR budget allocations, registration math, and draft flows |
-| [09 · AI & LangChain.js](docs/09-ai-and-langchain.md) | Generator interface, Gemini `withStructuredOutput`, Zod schemas, offline fallback |
-| [10 · LangGraph Workflow](docs/10-langgraph-workflow.md) | `CampaignWorkflowState`, all 7 nodes, conditional edges, compiled graphs |
-| [11 · Human-in-the-Loop](docs/11-human-in-the-loop.md) | `interrupt()`, `Command`, `MongooseCheckpointSaver`, `thread_id`, approve/reject |
-| [12 · Memory System](docs/12-memory-system.md) | Short-term checkpoints vs. long-term `CampaignMemory` and guardrails |
-| [13 · Campaign Asset Studio](docs/13-asset-studio.md) | Ad Copy, Landing Page, Registration Form generation, previews, and versioning |
-| [14 · Validation & Approval](docs/14-validation-and-approval.md) | Domain validators, Google Search 30/90 rules, banned claims, email consent |
-| [15 · Simulated Launch](docs/15-simulated-launch.md) | Readiness checks, outdated-approval detection, atomic idempotent launch, audit logs |
-| [16 · API Reference](docs/16-api-reference.md) | Every endpoint with auth, roles, payloads, success shapes, and error codes |
-| [17 · Testing Guide](docs/17-testing-guide.md) | Suite breakdown, test commands, concurrency tips, and adding new tests |
-| [18 · Deployment Guide](docs/18-deployment-guide.md) | Local setup, env vars, Atlas, Render, Vercel, demo deployment flag, troubleshooting |
-| [19 · Design Decisions & Alternatives](docs/19-design-decisions-and-alternatives.md) | 11 key architectural trade-offs and scaling thresholds |
-| [20 · Interview Preparation](docs/20-interview-preparation.md) | 16 architecture & security Q&As linked to actual source files |
+| [Frontend Guide](docs/frontend-guide.md) | React architecture, routing, Axios + cookies, `localStorage` draft persistence, and INR UI (Hinglish) |
+| [Backend + AI Guide](docs/backend-ai-guide.md) | Express layers, Auth/RBAC, 9 Mongoose models, LangChain, LangGraph, HITL, Checkpointer, Memory, Asset Studio & Launch (Hinglish) |
+| [Interview Preparation](docs/interview-preparation.md) | 30 repository-grounded Q&As (Hinglish + interview-ready English), Top 10 crash prep & study order |

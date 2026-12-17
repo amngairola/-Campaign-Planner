@@ -25,7 +25,8 @@ apiClient.interceptors.response.use(
     const isAuthProbe =
       requestUrl.includes('/auth/me') ||
       requestUrl.includes('/auth/login') ||
-      requestUrl.includes('/auth/register');
+      requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/logout');
 
     if (status === 401 && !isAuthProbe && unauthorizedHandler) {
       unauthorizedHandler();

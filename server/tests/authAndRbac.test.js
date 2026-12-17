@@ -245,4 +245,108 @@ describe('EDMO 360 Phase 1 Authentication and RBAC API', () => {
     assert.equal((await advisorAgent.get('/api/planner/dashboard')).status, 403);
     assert.equal((await advisorAgent.get('/api/campaigns')).status, 403);
   });
+
+  it('persists authenticated session across login, dashboard /api/campaigns fetch, and repeated /api/auth/me checks', async () => {
+    await User.create({
+      name: 'Session Tester',
+      email: 'session@connected.edu',
+      password: 'StrongPassword123!',
+      role: ROLES.MARKETING_USER,
+    });
+
+    const agent = request.agent(app);
+    const loginRes = await agent.post('/api/auth/login').send({
+      email: 'session@connected.edu',
+      password: 'StrongPassword123!',
+    });
+
+    assert.equal(loginRes.status, 200);
+    assert.ok(Array.isArray(loginRes.headers['set-cookie']) && loginRes.headers['set-cookie'].length > 0);
+
+    const meFirstRes = await agent.get('/api/auth/me');
+    assert.equal(meFirstRes.status, 200);
+    assert.equal(meFirstRes.body.user.email, 'session@connected.edu');
+
+    const campaignsRes = await agent.get('/api/campaigns');
+    assert.equal(campaignsRes.status, 200);
+    assert.equal(campaignsRes.body.success, true);
+
+    const meRefreshRes = await agent.get('/api/auth/me');
+    assert.equal(meRefreshRes.status, 200);
+    assert.equal(meRefreshRes.body.user.email, 'session@connected.edu');
+    assert.equal(meRefreshRes.body.user.role, ROLES.MARKETING_USER);
+  });
+
+  it('sets cross-site Secure Partitioned SameSite=None cookie behind HTTPS proxy with trimmed CLIENT_URL and keeps session across /api/auth/me and /api/campaigns', async () => {
+    await User.create({
+      name: 'Prod Proxy Tester',
+      email: 'proxy@connected.edu',
+      password: 'StrongPassword123!',
+      role: ROLES.MARKETING_USER,
+    });
+
+    const prevClientUrl = process.env.CLIENT_URL;
+    process.env.CLIENT_URL = 'https://edmo360.vercel.app/';
+
+    try {
+      const proxyApp = createApp();
+      const origin = 'https://edmo360.vercel.app';
+
+      const loginRes = await request(proxyApp)
+        .post('/api/auth/login')
+        .set('Origin', origin)
+        .set('X-Forwarded-Proto', 'https')
+        .send({
+          email: 'proxy@connected.edu',
+          password: 'StrongPassword123!',
+        });
+
+      assert.equal(loginRes.status, 200);
+      assert.equal(loginRes.headers['access-control-allow-origin'], origin);
+      assert.equal(loginRes.headers['access-control-allow-credentials'], 'true');
+
+      const setCookie = loginRes.headers['set-cookie']?.[0] || '';
+      assert.match(setCookie, /HttpOnly/i);
+      assert.match(setCookie, /Secure/i);
+      assert.match(setCookie, /Partitioned/i);
+      assert.match(setCookie, /SameSite=None/i);
+
+      const cookiePair = setCookie.split(';')[0];
+
+      const meRes = await request(proxyApp)
+        .get('/api/auth/me')
+        .set('Origin', origin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('Cookie', cookiePair);
+
+      assert.equal(meRes.status, 200);
+      assert.equal(meRes.body.user.email, 'proxy@connected.edu');
+
+      const dashboardCampaignsRes = await request(proxyApp)
+        .get('/api/campaigns')
+        .set('Origin', origin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('Cookie', cookiePair);
+
+      assert.equal(dashboardCampaignsRes.status, 200);
+
+      const logoutRes = await request(proxyApp)
+        .post('/api/auth/logout')
+        .set('Origin', origin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('Cookie', cookiePair);
+
+      assert.equal(logoutRes.status, 200);
+      const clearCookie = logoutRes.headers['set-cookie']?.[0] || '';
+      assert.match(clearCookie, /Secure/i);
+      assert.match(clearCookie, /Partitioned/i);
+      assert.match(clearCookie, /SameSite=None/i);
+    } finally {
+      if (prevClientUrl === undefined) {
+        delete process.env.CLIENT_URL;
+      } else {
+        process.env.CLIENT_URL = prevClientUrl;
+      }
+    }
+  });
 });

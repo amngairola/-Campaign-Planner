@@ -22,15 +22,37 @@ export function verifyAccessToken(token) {
   return jwt.verify(token, jwtSecret);
 }
 
+function isHttpsRequest(req) {
+  if (!req) return false;
+  if (req.secure) return true;
+  const forwardedProto = req.get?.('x-forwarded-proto') || req.headers?.['x-forwarded-proto'];
+  return typeof forwardedProto === 'string' && forwardedProto.toLowerCase().includes('https');
+}
+
 /**
  * Computes consistent cookie options for both setting and clearing the JWT cookie.
+ * Uses SameSite=None + Secure + Partitioned (CHIPS) on production or HTTPS-proxied requests
+ * so cross-origin Vercel -> Render requests retain HttpOnly session cookies.
  */
-export function getAuthCookieOptions() {
+export function getAuthCookieOptions(req) {
   const { isProduction } = getEnvConfig();
+  const useCrossSiteHttpsCookie = isProduction || isHttpsRequest(req);
+
+  if (useCrossSiteHttpsCookie) {
+    return {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'none',
+      partitioned: true,
+      path: '/',
+      maxAge: 24 * 60 * 60 * 1000,
+    };
+  }
+
   return {
     httpOnly: true,
-    secure: isProduction,
-    sameSite: isProduction ? 'none' : 'lax',
+    secure: false,
+    sameSite: 'lax',
     path: '/',
     maxAge: 24 * 60 * 60 * 1000,
   };
