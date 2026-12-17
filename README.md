@@ -6,17 +6,8 @@ An AI-powered university enrollment campaign planner built on the **MERN** stack
 
 ## Live Deployment
 
-- **Frontend App:** `https://your-vercel-app.vercel.app` *(placeholder — replace with deployed Vercel URL)*
-- **Backend API:** `https://your-render-api.onrender.com/api/health` *(placeholder — replace with deployed Render URL)*
-
----
-
-## Screenshots
-
-> Add screenshots from your running workspace under `docs/screenshots/` and link them below:
-> - Dashboard & INR Campaign Summary (`screenshots/dashboard.png`)
-> - LangGraph Recommendations & HITL Approval (`screenshots/workflow-hitl.png`)
-> - Campaign Asset Studio & Live Preview (`screenshots/asset-studio.png`)
+- **Frontend App:** https://c75.vercel.app
+- **Backend API:** https://campaign-planner-nbjg.onrender.com/api/health
 
 ---
 
