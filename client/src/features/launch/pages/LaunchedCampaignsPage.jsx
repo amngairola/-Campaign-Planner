@@ -1,17 +1,26 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { useWorkflowProgress } from '../../../app/providers/WorkflowProgressProvider';
 import Alert from '../../../components/common/Alert';
 import { DashboardSkeleton } from '../../../components/common/PageSkeleton';
 import StatusBadge from '../../../components/common/StatusBadge';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
+import { Badge } from '../../../components/ui/badge';
+import { Card, CardContent } from '../../../components/ui/card';
 import { extractApiError } from '../../../lib/apiClient';
 import { formatDate, formatEventType } from '../../campaigns/utils/campaignFormatters';
 import { fetchLaunchedCampaigns } from '../services/launchApi';
 
 export default function LaunchedCampaignsPage() {
+  const { resetWorkflowSnapshot } = useWorkflowProgress();
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    resetWorkflowSnapshot();
+  }, [resetWorkflowSnapshot]);
 
   useEffect(() => {
     let active = true;
@@ -53,64 +62,66 @@ export default function LaunchedCampaignsPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
-                Connected University · Simulated Launch Registry
-              </span>
-              <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">
-                Launched Campaigns
-              </h1>
-              <p className="mt-1 text-sm text-slate-600">
-                All Connected University campaigns that passed plan approval, asset validation, and
-                simulated launch.
-              </p>
-            </div>
+        <Card>
+          <CardContent className="p-6 sm:p-7">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <Badge variant="default">Connected University · Simulated Launch Registry</Badge>
+                <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900">
+                  Launched Campaigns
+                </h1>
+                <p className="mt-1 text-sm text-slate-600">
+                  Campaigns that passed plan approval, asset validation, and simulated launch.
+                </p>
+              </div>
 
-            <Link
-              to="/dashboard"
-              className="self-start rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 sm:self-center"
-            >
-              &larr; Back to Dashboard
-            </Link>
-          </div>
-        </section>
+              <Link
+                to="/dashboard"
+                className="inline-flex h-9 items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 sm:self-center"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Back to Dashboard
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
 
         <Alert variant="error" message={error} />
 
         {campaigns.length === 0 ? (
-          <section className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-xs">
-            <h2 className="text-base font-semibold text-slate-900">No launched campaigns yet</h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Approve a campaign plan and all required assets in Asset Studio to execute a
-              simulated launch.
-            </p>
-            <Link
-              to="/dashboard"
-              className="mt-4 inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              Go to Campaign Dashboard
-            </Link>
-          </section>
+          <Card className="border-dashed">
+            <CardContent className="p-10 text-center">
+              <h2 className="text-base font-semibold text-slate-900">No launched campaigns yet</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Approve a campaign plan and all required assets in Asset Studio to execute a
+                simulated launch.
+              </p>
+              <Link
+                to="/dashboard"
+                className="mt-4 inline-flex h-9 items-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white hover:bg-indigo-700"
+              >
+                Go to Campaign Dashboard
+              </Link>
+            </CardContent>
+          </Card>
         ) : (
-          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <Card className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
                 <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-6 py-3.5">Campaign Title</th>
-                    <th className="px-6 py-3.5">Event Type</th>
-                    <th className="px-6 py-3.5">Program</th>
-                    <th className="px-6 py-3.5">Launch Date</th>
-                    <th className="px-6 py-3.5">Launch Reference</th>
-                    <th className="px-6 py-3.5">Status</th>
+                    <th className="px-6 py-3">Campaign Title</th>
+                    <th className="px-6 py-3">Event Type</th>
+                    <th className="px-6 py-3">Program</th>
+                    <th className="px-6 py-3">Launch Date</th>
+                    <th className="px-6 py-3">Launch Reference</th>
+                    <th className="px-6 py-3">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
                   {campaigns.map((campaign) => (
                     <tr key={campaign.id} className="transition hover:bg-slate-50/70">
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-3.5">
                         <Link
                           to={`/campaigns/${campaign.id}`}
                           className="font-semibold text-slate-900 hover:text-indigo-600"
@@ -118,17 +129,17 @@ export default function LaunchedCampaignsPage() {
                           {campaign.title}
                         </Link>
                       </td>
-                      <td className="px-6 py-4 text-slate-700">
+                      <td className="px-6 py-3.5 text-slate-700">
                         {formatEventType(campaign.eventType)}
                       </td>
-                      <td className="px-6 py-4 text-slate-700">{campaign.program}</td>
-                      <td className="px-6 py-4 text-slate-700">
+                      <td className="px-6 py-3.5 text-slate-700">{campaign.program}</td>
+                      <td className="px-6 py-3.5 text-slate-700">
                         {formatDate(campaign.launchedAt)}
                       </td>
-                      <td className="px-6 py-4 font-mono text-xs font-semibold text-indigo-700">
+                      <td className="px-6 py-3.5 font-mono text-xs font-semibold text-indigo-700">
                         {campaign.launchReference}
                       </td>
-                      <td className="px-6 py-4">
+                      <td className="px-6 py-3.5">
                         <StatusBadge status={campaign.status} />
                       </td>
                     </tr>
@@ -136,7 +147,7 @@ export default function LaunchedCampaignsPage() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </Card>
         )}
       </div>
     </DashboardLayout>

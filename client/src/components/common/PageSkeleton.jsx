@@ -1,45 +1,64 @@
+import { Card, CardContent } from '../ui/card';
+import { Skeleton } from '../ui/skeleton';
+
 export function DashboardSkeleton() {
   return (
-    <div className="space-y-6 animate-pulse" aria-hidden="true">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6">
-        <div className="h-4 w-32 rounded bg-slate-200" />
-        <div className="mt-3 h-7 w-72 rounded bg-slate-200" />
-        <div className="mt-2 h-4 w-96 max-w-full rounded bg-slate-100" />
-      </div>
+    <div className="space-y-6" aria-hidden="true">
+      <Card>
+        <CardContent className="p-6">
+          <Skeleton className="h-4 w-32" />
+          <Skeleton className="mt-3 h-7 w-72 max-w-full" />
+          <Skeleton className="mt-2 h-4 w-96 max-w-full" />
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-3">
         {[1, 2, 3].map((item) => (
-          <div key={item} className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="h-3 w-24 rounded bg-slate-200" />
-            <div className="mt-3 h-6 w-16 rounded bg-slate-200" />
-          </div>
+          <Card key={item}>
+            <CardContent className="p-5">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="mt-3 h-6 w-20" />
+            </CardContent>
+          </Card>
         ))}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4">
-        <div className="h-5 w-44 rounded bg-slate-200" />
-        {[1, 2, 3].map((row) => (
-          <div key={row} className="h-14 rounded-xl bg-slate-100" />
-        ))}
-      </div>
+      <Card>
+        <CardContent className="space-y-3 p-6">
+          <Skeleton className="h-5 w-44" />
+          {[1, 2, 3].map((row) => (
+            <Skeleton key={row} className="h-14 w-full" />
+          ))}
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
 export function DetailPageSkeleton() {
   return (
-    <div className="space-y-6 animate-pulse" aria-hidden="true">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6">
-        <div className="h-4 w-24 rounded bg-slate-200" />
-        <div className="mt-3 h-8 w-80 max-w-full rounded bg-slate-200" />
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
-          {[1, 2, 3].map((item) => (
-            <div key={item} className="h-16 rounded-xl bg-slate-100" />
-          ))}
-        </div>
-      </div>
-      <div className="h-48 rounded-2xl border border-slate-200 bg-white p-6" />
-      <div className="h-56 rounded-2xl border border-slate-200 bg-white p-6" />
+    <div className="space-y-6" aria-hidden="true">
+      <Card>
+        <CardContent className="p-6">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="mt-3 h-8 w-80 max-w-full" />
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {[1, 2, 3].map((item) => (
+              <Skeleton key={item} className="h-16 w-full" />
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="p-6">
+          <Skeleton className="h-40 w-full" />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="p-6">
+          <Skeleton className="h-48 w-full" />
+        </CardContent>
+      </Card>
     </div>
   );
 }

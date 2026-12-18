@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { RefreshCw, Rocket } from 'lucide-react';
 import { useToast } from '../../../app/providers/ToastProvider';
 import Alert from '../../../components/common/Alert';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import Spinner from '../../../components/common/Spinner';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
 import { extractApiError } from '../../../lib/apiClient';
 import { formatDate } from '../../campaigns/utils/campaignFormatters';
 import { fetchLaunchReadiness, launchCampaign } from '../services/launchApi';
@@ -12,6 +16,7 @@ export default function CampaignLaunchSection({
   campaign,
   refreshToken,
   onCampaignLaunched,
+  onLaunchSnapshotChange,
 }) {
   const toast = useToast();
   const [readiness, setReadiness] = useState(null);
@@ -68,43 +73,48 @@ export default function CampaignLaunchSection({
     campaign.status === 'LAUNCHED' ||
     readiness?.alreadyLaunched;
 
+  useEffect(() => {
+    if (!loading && onLaunchSnapshotChange) {
+      onLaunchSnapshotChange({
+        readiness,
+        launching,
+      });
+    }
+  }, [loading, readiness, launching, onLaunchSnapshotChange]);
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-      <div className="flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <Card id="section-launch" className="scroll-mt-24">
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h3 className="text-lg font-semibold text-slate-900">
-              Simulated Campaign Launch
-            </h3>
-            <span
-              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
-                isLaunched
-                  ? 'bg-indigo-50 text-indigo-700 ring-indigo-200'
-                  : readiness?.ready
-                    ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                    : 'bg-slate-100 text-slate-700 ring-slate-200'
-              }`}
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>Simulated Campaign Launch</CardTitle>
+            <Badge
+              variant={
+                isLaunched ? 'default' : readiness?.ready ? 'success' : 'secondary'
+              }
             >
               {isLaunched ? 'LAUNCHED' : readiness?.ready ? 'READY TO LAUNCH' : 'NOT READY'}
-            </span>
+            </Badge>
           </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <CardDescription className="mt-1">
             Verify all required assets are approved before executing a simulated Connected
             University campaign launch.
-          </p>
+          </CardDescription>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={loadReadiness}
           disabled={loading || launching}
-          className="self-start rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-60 sm:self-center"
+          className="self-start sm:self-center"
         >
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           Refresh Readiness
-        </button>
-      </div>
+        </Button>
+      </CardHeader>
 
-      <div className="mt-5 space-y-4">
+      <CardContent className="space-y-4">
         <Alert variant="success" message={successMessage} />
         <Alert variant="error" message={error} />
 
@@ -185,21 +195,17 @@ export default function CampaignLaunchSection({
                   )}
 
                   <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmOpen(true)}
-                      disabled={!readiness.ready || launching}
-                      className="inline-flex items-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
+                    <Button onClick={() => setConfirmOpen(true)} disabled={!readiness.ready || launching}>
+                      <Rocket className="h-4 w-4" aria-hidden="true" />
                       Launch Campaign
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}
             </>
           )
         )}
-      </div>
+      </CardContent>
 
       <ConfirmDialog
         open={confirmOpen}
@@ -211,6 +217,6 @@ export default function CampaignLaunchSection({
         onConfirm={handleLaunch}
         onCancel={() => setConfirmOpen(false)}
       />
-    </section>
+    </Card>
   );
 }

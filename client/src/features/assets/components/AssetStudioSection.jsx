@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Check, RefreshCw, Save, Sparkles } from 'lucide-react';
 import { useToast } from '../../../app/providers/ToastProvider';
 import Alert from '../../../components/common/Alert';
 import Spinner from '../../../components/common/Spinner';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
+import { Tabs, TabsList, TabsTrigger } from '../../../components/ui/tabs';
 import { extractApiError } from '../../../lib/apiClient';
 import {
   buildDraftKey,
@@ -32,7 +37,11 @@ const TABS = [
   { key: 'REGISTRATION_FORM', label: 'Registration Form' },
 ];
 
-export default function AssetStudioSection({ campaign, onAssetsChanged }) {
+export default function AssetStudioSection({
+  campaign,
+  onAssetsChanged,
+  onAssetSnapshotChange,
+}) {
   const toast = useToast();
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -268,94 +277,105 @@ export default function AssetStudioSection({ campaign, onAssetsChanged }) {
   };
 
   const isAssetApproved = activeAsset?.status === 'APPROVED';
+  const approvedAssetsCount = assets.filter((item) => item.status === 'APPROVED').length;
+
+  useEffect(() => {
+    if (!loading && onAssetSnapshotChange) {
+      onAssetSnapshotChange({
+        assets,
+        generatingAssets: generating,
+      });
+    }
+  }, [loading, assets, generating, onAssetSnapshotChange]);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-      <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-center sm:justify-between">
+    <Card id="section-asset-studio" className="scroll-mt-24">
+      <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-lg font-semibold text-slate-900">Campaign Asset Studio</h3>
-          <p className="mt-1 text-sm text-slate-600">
-            Generate, edit, preview, and approve Ad Copy, Landing Page, and Registration Form
-            assets for approved Connected University plans.
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>Campaign Asset Studio</CardTitle>
+            {assets.length > 0 && (
+              <Badge variant={approvedAssetsCount === assets.length ? 'success' : 'warning'}>
+                {approvedAssetsCount} of {assets.length} approved
+              </Badge>
+            )}
+          </div>
+          <CardDescription className="mt-1">
+            Review, edit, preview, and approve Ad Copy, Landing Page, and Registration Form assets.
+          </CardDescription>
         </div>
 
-        <button
-          type="button"
+        <Button
           onClick={handleGenerateAll}
           disabled={!isCampaignApproved || generating || loading}
-          className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {generating ? (
             <Spinner size="sm" label="Generating assets..." />
           ) : assets.length > 0 ? (
-            'Regenerate All Assets'
+            <>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Regenerate All Assets
+            </>
           ) : (
-            'Generate Campaign Assets'
+            <>
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Generate Campaign Assets
+            </>
           )}
-        </button>
-      </div>
+        </Button>
+      </CardHeader>
 
-      {!isCampaignApproved && !isCampaignLaunched && (
-        <div className="mt-5">
+      <CardContent className="space-y-5">
+        {!isCampaignApproved && !isCampaignLaunched && (
           <Alert
             variant="warning"
-            message="Campaign Asset Studio unlocks once the campaign plan is APPROVED via the HITL approval workflow above."
+            message="Asset Studio unlocks once the campaign plan is approved in the review step above."
           />
-        </div>
-      )}
+        )}
 
-      {isCampaignLaunched && (
-        <div className="mt-5">
+        {isCampaignLaunched && (
           <Alert
             variant="info"
             message="This campaign has been launched. All approved assets are locked to preserve launch integrity."
           />
-        </div>
-      )}
+        )}
 
-      <div className="mt-5 space-y-3">
-        <Alert variant="success" message={infoMessage} />
-        <Alert variant="error" message={error} />
-      </div>
+        <div className="space-y-3">
+          <Alert variant="success" message={infoMessage} />
+          <Alert variant="error" message={error} />
+        </div>
 
-      {loading ? (
-        <div className="py-10">
-          <Spinner label="Loading Campaign Asset Studio..." />
-        </div>
-      ) : assets.length === 0 ? (
-        <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
-          <p className="text-sm font-semibold text-slate-900">No campaign assets generated yet</p>
-          <p className="mt-1 text-sm text-slate-600">
-            {isCampaignApproved
-              ? 'Click Generate Campaign Assets to create structured Ad Copy, Landing Page, and Registration Form drafts.'
-              : 'Approve your selected campaign plan first, then generate campaign assets.'}
-          </p>
-        </div>
-      ) : (
-        <div className="mt-6 space-y-6">
-          <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3" role="tablist">
-            {TABS.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === tab.key}
-                onClick={() => {
-                  setActiveTab(tab.key);
-                  setError('');
-                  setInfoMessage('');
-                }}
-                className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                  activeTab === tab.key
-                    ? 'bg-indigo-600 text-white shadow-2xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+        {loading ? (
+          <div className="py-10">
+            <Spinner label="Loading Campaign Asset Studio..." />
           </div>
+        ) : assets.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
+            <p className="text-sm font-semibold text-slate-900">No campaign assets generated yet</p>
+            <p className="mt-1 text-sm text-slate-600">
+              {isCampaignApproved
+                ? 'Click Generate Campaign Assets to create structured Ad Copy, Landing Page, and Registration Form drafts.'
+                : 'Approve your selected campaign plan first, then generate campaign assets.'}
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            <Tabs
+              value={activeTab}
+              onValueChange={(nextTab) => {
+                setActiveTab(nextTab);
+                setError('');
+                setInfoMessage('');
+              }}
+            >
+              <TabsList>
+                {TABS.map((tab) => (
+                  <TabsTrigger key={tab.key} value={tab.key}>
+                    {tab.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
 
           {activeTab === 'AD_COPY' && adCopyAssets.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
@@ -418,34 +438,38 @@ export default function AssetStudioSection({ campaign, onAssetsChanged }) {
 
                 <div className="flex flex-wrap items-center gap-2">
                   {!isAssetApproved && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={handleSave}
                       disabled={busyAction}
-                      className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-60"
                     >
+                      <Save className="h-3.5 w-3.5" aria-hidden="true" />
                       Save Changes
-                    </button>
+                    </Button>
                   )}
 
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={handleRegenerate}
                     disabled={busyAction || isCampaignLaunched}
-                    className="rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800"
                   >
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                     Regenerate
-                  </button>
+                  </Button>
 
                   {!isAssetApproved && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="success"
+                      size="sm"
                       onClick={handleApprove}
                       disabled={busyAction}
-                      className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-2xs transition hover:bg-emerald-700 disabled:opacity-60"
                     >
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       Approve Asset
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -532,8 +556,9 @@ export default function AssetStudioSection({ campaign, onAssetsChanged }) {
               </div>
             </div>
           )}
-        </div>
-      )}
-    </section>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Sparkles, Send } from 'lucide-react';
 import { useToast } from '../../../app/providers/ToastProvider';
 import Alert from '../../../components/common/Alert';
 import Spinner from '../../../components/common/Spinner';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
 import { useDraftStorage } from '../../../hooks/useDraftStorage';
 import { extractApiError } from '../../../lib/apiClient';
 import { buildDraftKey } from '../../../lib/draftStorage';
@@ -22,27 +26,31 @@ import RecommendationCard from './RecommendationCard';
 const WORKFLOW_STATUS_META = {
   COMPLETED: {
     label: 'Workflow Completed',
-    classes: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    variant: 'success',
   },
   PENDING_APPROVAL: {
-    label: 'Pending Approval',
-    classes: 'bg-amber-50 text-amber-800 ring-amber-200',
+    label: 'Awaiting Approval',
+    variant: 'warning',
   },
   REJECTED: {
     label: 'Rejected',
-    classes: 'bg-rose-50 text-rose-700 ring-rose-200',
+    variant: 'destructive',
   },
   VALIDATION_FAILED: {
     label: 'Validation Required',
-    classes: 'bg-amber-50 text-amber-800 ring-amber-200',
+    variant: 'warning',
   },
   RUNNING: {
     label: 'Running Workflow',
-    classes: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+    variant: 'default',
   },
 };
 
-export default function RecommendationsSection({ campaign, onCampaignStatusChange }) {
+export default function RecommendationsSection({
+  campaign,
+  onCampaignStatusChange,
+  onWorkflowSnapshotChange,
+}) {
   const toast = useToast();
   const [recommendations, setRecommendations] = useState([]);
   const [workflowState, setWorkflowState] = useState({
@@ -488,36 +496,54 @@ export default function RecommendationsSection({ campaign, onCampaignStatusChang
     ? WORKFLOW_STATUS_META[workflowState.workflowStatus]
     : null;
 
+  useEffect(() => {
+    if (!loading && onWorkflowSnapshotChange) {
+      onWorkflowSnapshotChange({
+        recommendations,
+        runningWorkflow,
+        hasUnsavedRecommendationEdits: hasUnsavedEdits,
+        exceedsBudgetCap,
+        workflowStatus: workflowState.workflowStatus,
+        approvalDecision: workflowState.approvalDecision,
+        rejectionReason: workflowState.rejectionReason,
+        validationErrors,
+      });
+    }
+  }, [
+    loading,
+    recommendations,
+    runningWorkflow,
+    hasUnsavedEdits,
+    exceedsBudgetCap,
+    workflowState.workflowStatus,
+    workflowState.approvalDecision,
+    workflowState.rejectionReason,
+    validationErrors,
+    onWorkflowSnapshotChange,
+  ]);
+
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <div className="flex flex-col gap-4 border-b border-slate-100 pb-6 sm:flex-row sm:items-center sm:justify-between">
+      <Card id="section-recommendations" className="scroll-mt-24">
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h3 className="text-lg font-semibold text-slate-900">
-                Channel Recommendations &amp; Planning Workflow
-              </h3>
-              {statusBadge && (
-                <span
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${statusBadge.classes}`}
-                >
-                  {statusBadge.label}
-                </span>
-              )}
+            <div className="flex flex-wrap items-center gap-2">
+              <CardTitle>Channel Recommendations &amp; Planning</CardTitle>
+              {statusBadge && <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>}
             </div>
-            <p className="mt-1 text-sm text-slate-600">
-              Run the LangGraph planning workflow, customize budgets within your{' '}
+            <CardDescription className="mt-1">
+              Generate channel recommendations, tailor budgets within your{' '}
               <span className="font-semibold text-slate-900">
                 {formatCurrency(campaign.paidBudget)}
               </span>{' '}
-              paid cap, and submit your selected channels for HITL approval.
-            </p>
+              paid cap, and submit your plan for approval.
+            </CardDescription>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {recommendations.length > 0 && !cardsLocked && (
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 onClick={() => executeWorkflow({ skipGeneration: true, requireApproval: true })}
                 disabled={runningWorkflow || loading || hasUnsavedEdits || exceedsBudgetCap}
                 title={
@@ -525,32 +551,38 @@ export default function RecommendationsSection({ campaign, onCampaignStatusChang
                     ? 'Save or discard unsaved channel edits before submitting for approval.'
                     : undefined
                 }
-                className="inline-flex items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
+                className="border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800"
               >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
                 Submit Plan for Approval
-              </button>
+              </Button>
             )}
 
             {!cardsLocked && (
-              <button
-                type="button"
+              <Button
                 onClick={() => executeWorkflow({ skipGeneration: false, requireApproval: false })}
                 disabled={runningWorkflow || loading}
-                className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {runningWorkflow ? (
                   <Spinner size="sm" label="Running workflow..." />
                 ) : recommendations.length > 0 ? (
-                  'Re-run Planning Workflow'
+                  <>
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Regenerate Channels
+                  </>
                 ) : (
-                  'Run Planning Workflow'
+                  <>
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Run Planning Workflow
+                  </>
                 )}
-              </button>
+              </Button>
             )}
           </div>
-        </div>
+        </CardHeader>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-3">
           <div
             className={`rounded-xl border p-4 ${
               exceedsBudgetCap
@@ -704,7 +736,8 @@ export default function RecommendationsSection({ campaign, onCampaignStatusChang
             ))}
           </div>
         )}
-      </section>
+        </CardContent>
+      </Card>
 
       <PlanApprovalSection
         workflowState={workflowState}

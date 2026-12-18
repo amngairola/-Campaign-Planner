@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { useToast } from '../../../app/providers/ToastProvider';
 import Alert from '../../../components/common/Alert';
 import Spinner from '../../../components/common/Spinner';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../../../components/ui/card';
 import { usePersistentForm } from '../../../hooks/usePersistentForm';
 import { extractApiError } from '../../../lib/apiClient';
 import { buildDraftKey } from '../../../lib/draftStorage';
@@ -135,27 +138,30 @@ export default function CampaignMemorySection({ campaignId }) {
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-      <div className="flex flex-col gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center sm:justify-between">
+    <Card id="section-memory" className="scroll-mt-24">
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-lg font-semibold text-slate-900">Campaign Memory &amp; Insights</h3>
-          <p className="mt-1 text-sm text-slate-600">
+          <CardTitle>Campaign Memory &amp; Insights</CardTitle>
+          <CardDescription className="mt-1">
             Save marketing preferences, campaign notes, and past decisions that inform future
-            LangGraph workflow runs.
-          </p>
+            planning runs.
+          </CardDescription>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={loadMemories}
           disabled={loading}
-          className="self-start rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50 disabled:opacity-60 sm:self-center"
+          className="self-start sm:self-center"
         >
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           Refresh Memories
-        </button>
-      </div>
+        </Button>
+      </CardHeader>
 
-      <form onSubmit={handleSaveMemory} className="mt-5 space-y-3">
+      <CardContent>
+      <form onSubmit={handleSaveMemory} className="space-y-3">
         {(hasRestoredDraft || (isDirty && memoryForm.content.trim().length > 0)) && (
           <div className="flex items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-xs text-indigo-900">
             <span>
@@ -255,6 +261,7 @@ export default function CampaignMemorySection({ campaignId }) {
           />
         </div>
       )}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

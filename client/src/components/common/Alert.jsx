@@ -1,20 +1,27 @@
-const VARIANT_CLASSES = {
-  error: 'border-rose-200 bg-rose-50 text-rose-800',
-  warning: 'border-amber-200 bg-amber-50 text-amber-900',
-  info: 'border-indigo-200 bg-indigo-50 text-indigo-900',
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+import { AlertCircle, CheckCircle2, Info, TriangleAlert } from 'lucide-react';
+import { AlertDescription, AlertTitle, UiAlert } from '../ui/alert';
+
+const ICONS = {
+  error: AlertCircle,
+  warning: TriangleAlert,
+  info: Info,
+  success: CheckCircle2,
 };
 
 export default function Alert({ variant = 'error', title, message, className = '' }) {
   if (!message) return null;
 
+  const Icon = ICONS[variant] || AlertCircle;
+
   return (
-    <div
-      role="alert"
-      className={`rounded-xl border px-4 py-3 text-sm ${VARIANT_CLASSES[variant] || VARIANT_CLASSES.error} ${className}`}
-    >
-      {title && <p className="font-semibold">{title}</p>}
-      <p className={title ? 'mt-0.5' : ''}>{message}</p>
-    </div>
+    <UiAlert variant={variant} className={className}>
+      <div className="flex items-start gap-2.5">
+        <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          {title && <AlertTitle>{title}</AlertTitle>}
+          <AlertDescription className={title ? '' : 'mt-0'}>{message}</AlertDescription>
+        </div>
+      </div>
+    </UiAlert>
   );
 }

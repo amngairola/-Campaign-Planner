@@ -54,7 +54,7 @@ export default function RecommendationCard({
 
   return (
     <article
-      className={`flex flex-col justify-between rounded-2xl border p-5 transition ${
+      className={`flex flex-col justify-between rounded-xl border p-5 transition ${
         effectiveSelected
           ? 'border-indigo-300 bg-indigo-50/30 ring-1 ring-indigo-200'
           : 'border-slate-200 bg-white'

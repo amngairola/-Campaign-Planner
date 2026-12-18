@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Plus, Rocket, Search } from 'lucide-react';
 import { useAuth } from '../../../app/providers/AuthProvider';
+import { useWorkflowProgress } from '../../../app/providers/WorkflowProgressProvider';
 import Alert from '../../../components/common/Alert';
 import { DashboardSkeleton } from '../../../components/common/PageSkeleton';
 import StatusBadge from '../../../components/common/StatusBadge';
 import DashboardLayout from '../../../components/layout/DashboardLayout';
+import { Badge } from '../../../components/ui/badge';
+import { Button } from '../../../components/ui/button';
+import { Card, CardContent } from '../../../components/ui/card';
 import { extractApiError } from '../../../lib/apiClient';
 import AccessRestrictedCard from '../../auth/components/AccessRestrictedCard';
 import { fetchPlannerDashboard } from '../../auth/services/authApi';
@@ -25,12 +30,17 @@ const STATUS_FILTERS = [
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { resetWorkflowSnapshot } = useWorkflowProgress();
   const [campaigns, setCampaigns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [accessDenied, setAccessDenied] = useState(false);
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    resetWorkflowSnapshot();
+  }, [resetWorkflowSnapshot]);
 
   useEffect(() => {
     let active = true;
@@ -116,42 +126,40 @@ export default function DashboardPage() {
   return (
     <DashboardLayout>
       <div className="space-y-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <span className="inline-flex items-center rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
-                Connected University · EDMO 360
-              </span>
-              <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">
-                Welcome back, {user?.name}
-              </h1>
-              <p className="mt-1 text-sm text-slate-600">
-                Signed in as <span className="font-medium text-slate-900">{user?.email}</span> ·
-                Role:{' '}
-                <span className="font-mono text-xs font-semibold text-indigo-700">
-                  {user?.role}
-                </span>
-              </p>
-            </div>
-
-            {user?.role === 'MARKETING_USER' && (
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  to="/campaigns/launched"
-                  className="inline-flex items-center rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
-                >
-                  Launched Campaigns
-                </Link>
-                <Link
-                  to="/campaigns/new"
-                  className="inline-flex items-center rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
-                >
-                  + Create Campaign
-                </Link>
+        <Card>
+          <CardContent className="p-6 sm:p-7">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <Badge variant="default">Connected University · EDMO 360</Badge>
+                <h1 className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900">
+                  Welcome back, {user?.name}
+                </h1>
+                <p className="mt-1 text-sm text-slate-600">
+                  Signed in as <span className="font-medium text-slate-900">{user?.email}</span>
+                </p>
               </div>
-            )}
-          </div>
-        </section>
+
+              {user?.role === 'MARKETING_USER' && (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Link
+                    to="/campaigns/launched"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50"
+                  >
+                    <Rocket className="h-4 w-4 text-slate-500" aria-hidden="true" />
+                    Launched Campaigns
+                  </Link>
+                  <Link
+                    to="/campaigns/new"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white shadow-2xs transition hover:bg-indigo-700"
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    Create Campaign
+                  </Link>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
 
         {accessDenied && (
           <AccessRestrictedCard message={error} endpoint="/api/planner/dashboard" />
@@ -162,96 +170,97 @@ export default function DashboardPage() {
         {!accessDenied && !error && (
           <>
             <section className="grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Your Campaigns
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">{campaigns.length}</p>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Total Paid Budget
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-indigo-700">
-                  {formatCurrency(totalBudget)}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Combined Registration Goal
-                </p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">
-                  {totalGoal.toLocaleString()}
-                </p>
-              </div>
+              <Card>
+                <CardContent className="p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Your Campaigns
+                  </p>
+                  <p className="mt-1.5 text-2xl font-semibold text-slate-900">
+                    {campaigns.length}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Total Paid Budget
+                  </p>
+                  <p className="mt-1.5 text-2xl font-semibold text-indigo-700">
+                    {formatCurrency(totalBudget)}
+                  </p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-5">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Combined Registration Goal
+                  </p>
+                  <p className="mt-1.5 text-2xl font-semibold text-slate-900">
+                    {totalGoal.toLocaleString()}
+                  </p>
+                </CardContent>
+              </Card>
             </section>
 
             {campaigns.length === 0 ? (
-              <section className="rounded-2xl border border-dashed border-indigo-200 bg-white p-10 text-center shadow-xs sm:p-14">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-                  <svg
-                    className="h-6 w-6"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                </div>
-                <h2 className="mt-4 text-lg font-semibold text-slate-900">
-                  No campaigns created yet
-                </h2>
-                <p className="mx-auto mt-2 max-w-md text-sm text-slate-600">
-                  Create your first Connected University campaign brief to plan event outreach,
-                  target audiences, registration goals, and paid media budgets.
-                </p>
-                <div className="mt-6">
-                  <Link
-                    to="/campaigns/new"
-                    className="inline-flex items-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
-                  >
-                    Create Campaign
-                  </Link>
-                </div>
-              </section>
+              <Card className="border-dashed border-indigo-200">
+                <CardContent className="p-10 text-center sm:p-14">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+                    <Plus className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <h2 className="mt-4 text-lg font-semibold text-slate-900">
+                    No campaigns created yet
+                  </h2>
+                  <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-600">
+                    Create your first Connected University campaign brief to plan event outreach,
+                    target audiences, registration goals, and paid media budgets.
+                  </p>
+                  <div className="mt-5">
+                    <Link
+                      to="/campaigns/new"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white shadow-2xs transition hover:bg-indigo-700"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Create Campaign
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
             ) : (
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+              <Card className="overflow-hidden">
                 <div className="flex flex-col gap-3 border-b border-slate-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {STATUS_FILTERS.map((filter) => {
                       const active = statusFilter === filter.key;
                       return (
-                        <button
+                        <Button
                           key={filter.key}
-                          type="button"
+                          variant={active ? 'default' : 'secondary'}
+                          size="sm"
                           onClick={() => setStatusFilter(filter.key)}
-                          className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                            active
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                          }`}
+                          className="h-7 px-2.5 text-xs"
                         >
                           {filter.label} ({statusCounts[filter.key] ?? 0})
-                        </button>
+                        </Button>
                       );
                     })}
                   </div>
 
-                  <div className="sm:w-64">
+                  <div className="relative sm:w-64">
                     <label htmlFor="campaign-search" className="sr-only">
                       Filter campaigns
                     </label>
+                    <Search
+                      className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                      aria-hidden="true"
+                    />
                     <input
                       id="campaign-search"
                       type="search"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search title or program..."
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                      className="h-8 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -261,34 +270,35 @@ export default function DashboardPage() {
                     <p className="text-sm font-medium text-slate-800">
                       No campaigns match your current filter.
                     </p>
-                    <button
-                      type="button"
+                    <Button
+                      variant="link"
+                      size="sm"
                       onClick={() => {
                         setStatusFilter('ALL');
                         setSearchQuery('');
                       }}
-                      className="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-500"
+                      className="mt-1"
                     >
                       Clear filters
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
                       <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
                         <tr>
-                          <th className="px-6 py-3.5">Campaign Title</th>
-                          <th className="px-6 py-3.5">Event Type</th>
-                          <th className="px-6 py-3.5">Date</th>
-                          <th className="px-6 py-3.5">Budget</th>
-                          <th className="px-6 py-3.5">Status</th>
-                          <th className="px-6 py-3.5 text-right">Action</th>
+                          <th className="px-6 py-3">Campaign Title</th>
+                          <th className="px-6 py-3">Event Type</th>
+                          <th className="px-6 py-3">Date</th>
+                          <th className="px-6 py-3">Budget</th>
+                          <th className="px-6 py-3">Status</th>
+                          <th className="px-6 py-3 text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 bg-white">
                         {filteredCampaigns.map((campaign) => (
                           <tr key={campaign.id} className="transition hover:bg-slate-50/70">
-                            <td className="px-6 py-4">
+                            <td className="px-6 py-3.5">
                               <Link
                                 to={`/campaigns/${campaign.id}`}
                                 className="font-semibold text-slate-900 hover:text-indigo-600"
@@ -297,24 +307,24 @@ export default function DashboardPage() {
                               </Link>
                               <p className="mt-0.5 text-xs text-slate-500">{campaign.program}</p>
                             </td>
-                            <td className="px-6 py-4 text-slate-700">
+                            <td className="px-6 py-3.5 text-slate-700">
                               {formatEventType(campaign.eventType)}
                             </td>
-                            <td className="px-6 py-4 text-slate-700">
+                            <td className="px-6 py-3.5 text-slate-700">
                               {formatDate(campaign.eventDate)}
                             </td>
-                            <td className="px-6 py-4 font-medium text-slate-900">
+                            <td className="px-6 py-3.5 font-medium text-slate-900">
                               {formatCurrency(campaign.paidBudget)}
                             </td>
-                            <td className="px-6 py-4">
+                            <td className="px-6 py-3.5">
                               <StatusBadge status={campaign.status} />
                             </td>
-                            <td className="px-6 py-4 text-right">
+                            <td className="px-6 py-3.5 text-right">
                               <Link
                                 to={`/campaigns/${campaign.id}`}
-                                className="text-sm font-semibold text-indigo-600 hover:text-indigo-500"
+                                className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
                               >
-                                Manage &rarr;
+                                Open &rarr;
                               </Link>
                             </td>
                           </tr>
@@ -323,7 +333,7 @@ export default function DashboardPage() {
                     </table>
                   </div>
                 )}
-              </section>
+              </Card>
             )}
           </>
         )}
